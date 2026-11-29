@@ -1654,16 +1654,16 @@ void CameraDriver::publishCameraDiagnosticsLoop(double rate) const
                                         const std::string& value_str)
     {
         if (type == "float")
-            setFeatureValue<float>(name, std::stod(value_str));
+            return setFeatureValue<float>(name, std::stod(value_str));
         else if (type == "int")
-            setFeatureValue<int>(name, std::stoi(value_str));
+            return setFeatureValue<int>(name, std::stoi(value_str));
         else if (type == "bool")
-            setFeatureValue<bool>(name,
-                                  (value_str == "true" ||
-                                   value_str == "True" ||
-                                   value_str == "TRUE"));
+            return setFeatureValue<bool>(name,
+                                         (value_str == "true" ||
+                                          value_str == "True" ||
+                                          value_str == "TRUE"));
         else
-            setFeatureValue<std::string>(name, value_str);
+            return setFeatureValue<std::string>(name, value_str);
     };
 
     // function to check if feature is available
@@ -1750,11 +1750,16 @@ void CameraDriver::publishCameraDiagnosticsLoop(double rate) const
                             }
                             else
                             {
-                                if (isFeatureAvailableFn(selector_feature_name))
+                                if (!isFeatureAvailableFn(selector_feature_name))
                                 {
-                                    setFeatureValueFromStrFn(selector_feature_name, selector_type,
-                                                             selector_value);
-
+                                    RCLCPP_WARN_ONCE(logger_,
+                                                     "Diagnostic feature selector with "
+                                                     "name '%s' is not implemented.",
+                                                     selector_feature_name.c_str());
+                                }
+                                else if (setFeatureValueFromStrFn(selector_feature_name,
+                                                                  selector_type, selector_value))
+                                {
                                     kv_pair.key   = diagnostic_key + "-" + selector_value;
                                     kv_pair.value = getFeatureValueAsStrFn(feature_name,
                                                                            feature_type);
@@ -1762,14 +1767,6 @@ void CameraDriver::publishCameraDiagnosticsLoop(double rate) const
                                     cam_diagnostic_msg.data.push_back(
                                       diagnostic_msgs::msg::KeyValue(kv_pair));
                                 }
-                                else
-                                {
-                                    RCLCPP_WARN_ONCE(logger_,
-                                                     "Diagnostic feature selector with "
-                                                     "name '%s' is not implemented.",
-                                                     selector_feature_name.c_str());
-                                }
-
                                 selectorIdx++;
                             }
                         }
