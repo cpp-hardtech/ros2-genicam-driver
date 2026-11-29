@@ -119,6 +119,10 @@ void GenicamNodeBase::setupParameters()
 //==================================================================================================
 [[nodiscard]] bool GenicamNodeBase::discoverAndOpenCameraDevice()
 {
+    const auto context = get_node_base_interface()->get_context();
+    if (!rclcpp::ok(context))
+        return false;
+
     // Guarded error object
     GuardedGError err;
 
@@ -131,34 +135,44 @@ void GenicamNodeBase::setupParameters()
 
     const int MAX_RETRIES = 10;
     int tryCount          = 1;
-    while (!p_camera_ && tryCount <= MAX_RETRIES)
+    while (!p_camera_ && tryCount <= MAX_RETRIES && rclcpp::ok(context))
     {
+        ArvCamera* camera = nullptr;
         if (guid_ == "")
         {
             RCLCPP_WARN(logger_, "No guid specified.");
             RCLCPP_INFO(logger_, "Opening: (any)");
-            p_camera_ = arv_camera_new(nullptr, err.ref());
+            camera = arv_camera_new(nullptr, err.ref());
         }
         else
         {
             RCLCPP_INFO(logger_, "Opening: %s%s", guid_.c_str(),
                         use_direct_ip ? " (direct IP)" : "");
-            p_camera_ = arv_camera_new(guid_.c_str(), err.ref());
+            camera = arv_camera_new(guid_.c_str(), err.ref());
         }
+
+        if (!rclcpp::ok(context))
+        {
+            if (camera)
+                g_object_unref(camera);
+            return false;
+        }
+        p_camera_ = camera;
 
         if (!p_camera_)
         {
             CHECK_GERROR(err, logger_);
             RCLCPP_WARN(logger_, "Unable to open camera. Retrying (%i/%i) ...",
                         tryCount, MAX_RETRIES);
-            rclcpp::sleep_for(std::chrono::seconds(1));
+            rclcpp::sleep_for(std::chrono::seconds(1), context);
             tryCount++;
         }
     }
 
     if (!p_camera_)
     {
-        RCLCPP_FATAL(logger_, "Failed to open any camera.");
+        if (rclcpp::ok(context))
+            RCLCPP_FATAL(logger_, "Failed to open any camera.");
         return false;
     }
 
