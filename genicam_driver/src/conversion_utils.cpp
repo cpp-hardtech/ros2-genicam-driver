@@ -53,15 +53,6 @@ namespace genicam_driver
 }
 
 //==================================================================================================
-void shift(uint16_t* data, const size_t length, const size_t digits)
-{
-    for (size_t i = 0; i < length; ++i)
-    {
-        data[i] <<= digits;
-    }
-}
-
-//==================================================================================================
 [[nodiscard]] bool shiftImg(sensor_msgs::msg::Image::SharedPtr& in,
                             sensor_msgs::msg::Image::SharedPtr& out,
                             const size_t n_digits, const std::string out_format)
@@ -138,9 +129,8 @@ void shift(uint16_t* data, const size_t length, const size_t digits)
     }
 
     if (n_digits > 0)
-    {
-        shift(reinterpret_cast<uint16_t*>(out->data.data()), out->data.size() / 2, n_digits);
-    }
+        return shiftImg(out, out, n_digits, out_format);
+
     out->encoding = out_format;
 
     return true;
