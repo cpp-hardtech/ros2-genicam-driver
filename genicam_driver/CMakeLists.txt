@@ -152,6 +152,10 @@ if(BUILD_TESTING)
       -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/camera_finder_minimum.cmake")
   set_tests_properties(camera_finder_minimum_devices PROPERTIES TIMEOUT 20)
 
+  add_executable(camera_discovery_shutdown tests/camera_discovery_shutdown.cpp)
+  target_link_libraries(camera_discovery_shutdown ${LIBRARY_NAME})
+  add_test(NAME camera_discovery_shutdown COMMAND camera_discovery_shutdown)
+
   add_executable(conversion_contract tests/conversion_contract.cpp)
   target_link_libraries(conversion_contract ${LIBRARY_NAME})
   add_test(NAME conversion_contract COMMAND conversion_contract)
