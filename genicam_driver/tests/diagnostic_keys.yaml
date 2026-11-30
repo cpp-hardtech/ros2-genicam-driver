@@ -18,4 +18,7 @@
       Value: FrameStart
     - FeatureName: TriggerSelector
       Type: string
+      Value: MissingTrigger
+    - FeatureName: TriggerSelector
+      Type: string
       Value: AcquisitionStart
