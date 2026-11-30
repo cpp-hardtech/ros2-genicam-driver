@@ -1392,9 +1392,11 @@ void CameraDriver::setupDynamicParameters()
                         {
                             //--- get bounds from device and from yaml file,
                             //--- and choose the intersection of both
+                            constexpr auto minimum = std::numeric_limits<int64_t>::min();
+                            constexpr auto maximum = std::numeric_limits<int64_t>::max();
                             rcl_interfaces::msg::IntegerRange intRange;
-                            intRange.from_value = INT_MIN;
-                            intRange.to_value   = INT_MAX;
+                            intRange.from_value = minimum;
+                            intRange.to_value   = maximum;
                             arv_device_get_integer_feature_bounds(p_device_, feature_name.c_str(),
                                                                   &intRange.from_value,
                                                                   &intRange.to_value,
@@ -1402,24 +1404,22 @@ void CameraDriver::setupDynamicParameters()
 
                             if (feature_dict["Min"].IsDefined())
                                 intRange.from_value = std::max(
-                                  static_cast<int>(intRange.from_value),
-                                  feature_dict["Min"].as<int>());
+                                  intRange.from_value, feature_dict["Min"].as<int64_t>());
                             if (feature_dict["Max"].IsDefined())
                                 intRange.to_value = std::min(
-                                  static_cast<int>(intRange.to_value),
-                                  feature_dict["Max"].as<int>());
+                                  intRange.to_value, feature_dict["Max"].as<int64_t>());
 
                             intRange.step = 0;
 
-                            if (intRange.from_value != INT_MIN && intRange.to_value != INT_MAX)
+                            if (intRange.from_value != minimum || intRange.to_value != maximum)
                                 param_desc.integer_range = {intRange};
 
                             //--- get current value as default
-                            int defVal = 0;
-                            getFeatureValue<int>(feature_name, defVal);
+                            int64_t defVal = 0;
+                            getFeatureValue<int64_t>(feature_name, defVal);
 
                             //--- declare parameter
-                            declare_parameter<int>(feature_name, defVal, param_desc);
+                            declare_parameter<int64_t>(feature_name, defVal, param_desc);
                         }
                         //--- bool type
                         else if (feature_type == "bool")
@@ -1520,8 +1520,7 @@ rcl_interfaces::msg::SetParametersResult CameraDriver::handleDynamicParameterCha
                 break;
 
             case rclcpp::PARAMETER_INTEGER:
-                retVal.successful &=
-                  setFeatureValue<int>(param_name, param.get_value<int>());
+                retVal.successful &= setFeatureValue<int64_t>(param_name, param.as_int());
                 break;
 
             case rclcpp::PARAMETER_DOUBLE:

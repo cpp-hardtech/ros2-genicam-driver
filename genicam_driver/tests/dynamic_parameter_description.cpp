@@ -34,6 +34,10 @@
 
 namespace
 {
+constexpr std::int64_t initial_register_value = 3'000'000'000;
+constexpr std::int64_t updated_register_value = 4'000'000'000;
+constexpr std::int64_t maximum_register_value = 4'200'000'000;
+
 class TestCameraDriver : public genicam_driver::CameraDriver
 {
   public:
@@ -48,6 +52,8 @@ class TestCameraDriver : public genicam_driver::CameraDriver
         p_device_ = arv_camera_get_device(p_camera_);
         if (!setFeatureValue("AcquisitionFramePeriod", std::int64_t{33333}))
             throw std::runtime_error("Could not set the fake camera frame period");
+        if (!setFeatureValue("TestRegister", initial_register_value))
+            throw std::runtime_error("Could not seed the fake camera test register");
         setupDynamicParameters();
     }
 
@@ -57,6 +63,14 @@ class TestCameraDriver : public genicam_driver::CameraDriver
         if (!getFeatureValue("AcquisitionFrameRate", rate))
             throw std::runtime_error("Could not read the fake camera frame rate");
         return rate;
+    }
+
+    std::int64_t deviceTestRegister() const
+    {
+        std::int64_t value = 0;
+        if (!getFeatureValue("TestRegister", value))
+            throw std::runtime_error("Could not read the fake camera test register");
+        return value;
     }
 
   private:
@@ -101,9 +115,31 @@ int main(int argc, char** argv)
         const double parameter_rate = driver.get_parameter("AcquisitionFrameRate").as_double();
         std::cout << std::setprecision(16) << "Device frame rate=" << device_rate
                   << " ROS frame rate=" << parameter_rate << '\n';
+        const auto device_register    = driver.deviceTestRegister();
+        const auto parameter_register = driver.get_parameter("TestRegister").as_int();
+        const auto register_range     = driver.describe_parameter("TestRegister").integer_range;
+        std::cout << "Device TestRegister=" << device_register
+                  << " ROS TestRegister=" << parameter_register << '\n';
+        const auto update = driver.set_parameter(
+          rclcpp::Parameter("TestRegister", updated_register_value));
+        const auto updated_device_register = driver.deviceTestRegister();
+        const auto updated_parameter       = driver.get_parameter("TestRegister").as_int();
+        std::cout << "Update successful=" << update.successful
+                  << " device TestRegister=" << updated_device_register
+                  << " ROS TestRegister=" << updated_parameter << '\n';
+        const auto rejected = driver.set_parameter(
+          rclcpp::Parameter("TestRegister", maximum_register_value + 1));
+        std::cout << "Out of range update successful=" << rejected.successful << '\n';
         valid = width == 512 && height == 512 && width_description.empty() &&
                 height_description == "Height of the captured image." &&
-                parameter_rate == device_rate;
+                parameter_rate == device_rate && device_register == initial_register_value &&
+                parameter_register == initial_register_value && update.successful &&
+                updated_device_register == updated_register_value &&
+                updated_parameter == updated_register_value && register_range.size() == 1 &&
+                register_range.front().from_value == 2'500'000'000 &&
+                register_range.front().to_value == maximum_register_value &&
+                !rejected.successful && driver.deviceTestRegister() == updated_register_value &&
+                driver.get_parameter("TestRegister").as_int() == updated_register_value;
     }
     catch (const std::exception& error)
     {
