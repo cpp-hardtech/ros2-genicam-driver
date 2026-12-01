@@ -73,6 +73,33 @@ class TestCameraDriver : public genicam_driver::CameraDriver
         return value;
     }
 
+    bool verifyVerboseUpdate()
+    {
+        const auto rejected = set_parameters_atomically(
+          {rclcpp::Parameter("verbose", true),
+           rclcpp::Parameter("PixelFormat", std::string("unsupported-format"))});
+
+        const bool ros_verbose_after_rejection    = get_parameter("verbose").as_bool();
+        const bool driver_verbose_after_rejection = is_verbose_enable_;
+        std::cout << "Rejected batch successful=" << rejected.successful
+                  << " ROS verbose=" << ros_verbose_after_rejection
+                  << " driver verbose=" << driver_verbose_after_rejection << '\n';
+
+        const auto accepted = set_parameter(rclcpp::Parameter("verbose", true));
+
+        const bool ros_verbose_after_acceptance    = get_parameter("verbose").as_bool();
+        const bool driver_verbose_after_acceptance = is_verbose_enable_;
+        std::cout << "Verbose update successful=" << accepted.successful
+                  << " ROS verbose=" << ros_verbose_after_acceptance
+                  << " driver verbose=" << driver_verbose_after_acceptance << '\n';
+
+        const auto reset = set_parameter(rclcpp::Parameter("verbose", false));
+        return !rejected.successful && !ros_verbose_after_rejection &&
+               !driver_verbose_after_rejection && accepted.successful &&
+               ros_verbose_after_acceptance && driver_verbose_after_acceptance &&
+               reset.successful && !get_parameter("verbose").as_bool() && !is_verbose_enable_;
+    }
+
   private:
     bool setTechSpecificTlControlSettings() override
     {
@@ -130,6 +157,8 @@ int main(int argc, char** argv)
         const auto rejected = driver.set_parameter(
           rclcpp::Parameter("TestRegister", maximum_register_value + 1));
         std::cout << "Out of range update successful=" << rejected.successful << '\n';
+        const bool verbose_update_valid = driver.verifyVerboseUpdate();
+
         valid = width == 512 && height == 512 && width_description.empty() &&
                 height_description == "Height of the captured image." &&
                 parameter_rate == device_rate && device_register == initial_register_value &&
@@ -139,7 +168,8 @@ int main(int argc, char** argv)
                 register_range.front().from_value == 2'500'000'000 &&
                 register_range.front().to_value == maximum_register_value &&
                 !rejected.successful && driver.deviceTestRegister() == updated_register_value &&
-                driver.get_parameter("TestRegister").as_int() == updated_register_value;
+                driver.get_parameter("TestRegister").as_int() == updated_register_value &&
+                verbose_update_valid;
     }
     catch (const std::exception& error)
     {
