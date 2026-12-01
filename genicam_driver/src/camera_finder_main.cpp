@@ -110,9 +110,12 @@ int runFinder()
                      output_format.c_str());
         return EXIT_FAILURE;
     }
-    if (transport != "all" && transport != "GigEVision" && transport != "USB3Vision")
+    if (transport != "all" && transport != "GigEVision" && transport != "USB3Vision" &&
+        transport != "Fake")
     {
-        RCLCPP_ERROR(logger, "Unknown transport '%s'. Expected all, GigEVision, or USB3Vision.",
+        RCLCPP_ERROR(logger,
+                     "Unknown transport '%s'. "
+                     "Expected all, GigEVision, USB3Vision, or Fake.",
                      transport.c_str());
         return EXIT_FAILURE;
     }

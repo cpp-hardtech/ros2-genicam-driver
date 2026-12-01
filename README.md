@@ -83,6 +83,16 @@ ros2 run genicam_driver camera_finder --ros-args \
   -p transport:=GigEVision -p output_format:=yaml -p minimum_devices:=2
 ```
 
+To test inventory parsing and readiness checks without camera hardware, select
+Aravis's built-in simulated camera with `transport:=Fake`.
+
+```bash
+ros2 run genicam_driver camera_finder --ros-args \
+  -p transport:=Fake -p output_format:=yaml -p minimum_devices:=1
+```
+
+The inventory includes one camera, `Fake_1`.
+
 ### 2. Start the driver
 
 ```bash

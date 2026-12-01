@@ -45,3 +45,31 @@ if(NOT result STREQUAL "1" OR NOT inventory STREQUAL "" OR
     NOT diagnostic MATCHES "minimum_devices must be nonnegative")
   message(FATAL_ERROR "Finder accepted a negative threshold: ${result}\n${diagnostic}")
 endif()
+
+function(expect_fake_inventory minimum expected_status diagnostic_pattern)
+  execute_process(
+    COMMAND "${FINDER}" --ros-args -p transport:=Fake -p output_format:=yaml
+      -p "minimum_devices:=${minimum}"
+    RESULT_VARIABLE status
+    OUTPUT_VARIABLE inventory
+    ERROR_VARIABLE diagnostic)
+  string(REGEX MATCHALL "\"id\":" inventory_ids "${inventory}")
+  list(LENGTH inventory_ids device_count)
+  if(NOT status STREQUAL expected_status OR NOT device_count EQUAL 1 OR
+      NOT inventory MATCHES "\"id\": \"Fake_1\"" OR
+      NOT diagnostic MATCHES "${diagnostic_pattern}")
+    message(FATAL_ERROR "Unexpected fake inventory (exit ${status})\n${inventory}${diagnostic}")
+  endif()
+endfunction()
+
+expect_fake_inventory(1 "0" "^$")
+expect_fake_inventory(2 "1" "Found 1 camera\\(s\\)[.] minimum_devices requires 2")
+
+execute_process(
+  COMMAND "${FINDER}" --ros-args -p transport:=Fake -p minimum_devices:=1
+  RESULT_VARIABLE status
+  OUTPUT_VARIABLE output
+  ERROR_VARIABLE diagnostic)
+if(NOT status STREQUAL "0" OR NOT "${output}${diagnostic}" MATCHES "Fake_1")
+  message(FATAL_ERROR "Finder did not list the fake camera in text (exit ${status})\n${output}${diagnostic}")
+endif()
