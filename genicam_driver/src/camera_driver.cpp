@@ -1473,6 +1473,7 @@ rcl_interfaces::msg::SetParametersResult CameraDriver::handleDynamicParameterCha
     retVal.successful = true;
 
     std::optional<double> timestamp_offset;
+    std::optional<bool> verbose;
     for (const auto& param : iParameters)
     {
         if (param.get_name() != "timestamp_offset")
@@ -1500,7 +1501,7 @@ rcl_interfaces::msg::SetParametersResult CameraDriver::handleDynamicParameterCha
         //--- verbose
         if (param_name == "verbose")
         {
-            is_verbose_enable_ = param.as_bool();
+            verbose = param.as_bool();
         }
         //--- dynamic camera parameters, check if parameter name is in list of specified dynamic
         //--- parameters
@@ -1537,8 +1538,13 @@ rcl_interfaces::msg::SetParametersResult CameraDriver::handleDynamicParameterCha
         }
     }
 
-    if (retVal.successful && timestamp_offset)
-        timestamp_offset_ = *timestamp_offset;
+    if (retVal.successful)
+    {
+        if (timestamp_offset)
+            timestamp_offset_ = *timestamp_offset;
+        if (verbose.has_value())
+            is_verbose_enable_ = *verbose;
+    }
 
     return retVal;
 }

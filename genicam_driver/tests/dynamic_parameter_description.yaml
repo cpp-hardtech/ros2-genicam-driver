@@ -11,3 +11,5 @@
   Type: int
   Min: 2500000000
   Max: 4200000000
+- FeatureName: PixelFormat
+  Type: string
