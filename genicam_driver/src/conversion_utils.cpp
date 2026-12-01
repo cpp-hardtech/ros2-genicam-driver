@@ -280,6 +280,15 @@ bool unpackLsbRows(sensor_msgs::msg::Image::SharedPtr& in, sensor_msgs::msg::Ima
 }
 }  // namespace
 
+[[nodiscard]] bool unpack10pImg(sensor_msgs::msg::Image::SharedPtr& in,
+                                sensor_msgs::msg::Image::SharedPtr& out,
+                                const std::string out_format)
+{
+    const auto channels = sensor_msgs::image_encodings::numChannels(out_format);
+    return unpackLsbRows(in, out, 10, channels, out_format);
+}
+
+//==================================================================================================
 [[nodiscard]] bool unpack10pMonoImg(sensor_msgs::msg::Image::SharedPtr& in,
                                     sensor_msgs::msg::Image::SharedPtr& out,
                                     const std::string out_format)
