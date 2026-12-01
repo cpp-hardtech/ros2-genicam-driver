@@ -60,6 +60,9 @@ using ConversionFunction = std::function<bool(sensor_msgs::msg::Image::SharedPtr
 [[nodiscard]] bool unpack10PackedImg(sensor_msgs::msg::Image::SharedPtr& in,
                                      sensor_msgs::msg::Image::SharedPtr& out,
                                      const std::string out_format);
+[[nodiscard]] bool unpack10pImg(sensor_msgs::msg::Image::SharedPtr& in,
+                                sensor_msgs::msg::Image::SharedPtr& out,
+                                const std::string out_format);
 [[nodiscard]] bool unpack10pMonoImg(sensor_msgs::msg::Image::SharedPtr& in,
                                     sensor_msgs::msg::Image::SharedPtr& out,
                                     const std::string out_format);
@@ -202,15 +205,15 @@ const std::map<std::string, ConversionFunction> CONVERSIONS_DICTIONARY =
     // packed, non-Byte aligned formats
     {"Mono10p", std::bind(&unpack10pMonoImg, std::placeholders::_1, std::placeholders::_2,
                           sensor_msgs::image_encodings::MONO16)},
-    {"RGB10p", std::bind(&unpack10p32Img, std::placeholders::_1, std::placeholders::_2,
+    {"RGB10p", std::bind(&unpack10pImg, std::placeholders::_1, std::placeholders::_2,
                          sensor_msgs::image_encodings::RGB16)},
     {"RGB10p32", std::bind(&unpack10p32Img, std::placeholders::_1, std::placeholders::_2,
                            sensor_msgs::image_encodings::RGB16)},
-    {"RGBa10p", std::bind(&unpack10p32Img, std::placeholders::_1, std::placeholders::_2,
+    {"RGBa10p", std::bind(&unpack10pImg, std::placeholders::_1, std::placeholders::_2,
                           sensor_msgs::image_encodings::RGBA16)},
-    {"BGR10p", std::bind(&unpack10p32Img, std::placeholders::_1, std::placeholders::_2,
+    {"BGR10p", std::bind(&unpack10pImg, std::placeholders::_1, std::placeholders::_2,
                          sensor_msgs::image_encodings::BGR16)},
-    {"BGRa10p", std::bind(&unpack10p32Img, std::placeholders::_1, std::placeholders::_2,
+    {"BGRa10p", std::bind(&unpack10pImg, std::placeholders::_1, std::placeholders::_2,
                           sensor_msgs::image_encodings::BGRA16)},
     {"BayerRG10p", std::bind(&unpack10pMonoImg, std::placeholders::_1, std::placeholders::_2,
                              sensor_msgs::image_encodings::BAYER_RGGB16)},

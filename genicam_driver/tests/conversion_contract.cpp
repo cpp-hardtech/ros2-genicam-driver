@@ -42,7 +42,7 @@ using Image = sensor_msgs::msg::Image;
 bool check(const std::string& scenario, const std::string& encoding, uint32_t width,
            uint32_t height, uint32_t input_step, bool big_endian,
            std::initializer_list<uint8_t> bytes, uint32_t expected_step, bool expected_endian,
-           std::initializer_list<uint8_t> expected)
+           std::initializer_list<uint8_t> expected, const std::string& expected_encoding = {})
 {
     auto input = std::make_shared<Image>();
     input->width = width;
@@ -53,9 +53,10 @@ bool check(const std::string& scenario, const std::string& encoding, uint32_t wi
     Image::SharedPtr output;
     const auto& convert = genicam_driver::CONVERSIONS_DICTIONARY.at(encoding);
     const bool ok = convert(input, output);
-    const bool valid = ok && output->step == expected_step && output->width == width &&
-        output->height == height && output->is_bigendian == expected_endian &&
-        output->data == std::vector<uint8_t>(expected);
+    const bool valid    = ok && output->step == expected_step && output->width == width &&
+                       output->height == height && output->is_bigendian == expected_endian &&
+                       (expected_encoding.empty() || output->encoding == expected_encoding) &&
+                       output->data == std::vector<uint8_t>(expected);
     std::cout << scenario << (valid ? " PASS" : " FAIL");
     if (ok)
     {
@@ -92,6 +93,24 @@ int main()
     valid &= check("Mono10p row tails", "Mono10p", 5, 2, 7, false,
                    {1, 8, 48, 0, 1, 5, 0, 6, 28, 128, 64, 2, 10, 0}, 10, false,
                    {64, 0, 128, 0, 192, 0, 0, 1, 64, 1, 128, 1, 192, 1, 0, 2, 64, 2, 128, 2});
+    valid &= check("RGB10p contiguous pixels", "RGB10p", 2, 1, 8, false,
+                   {0x01, 0x54, 0xa5, 0xea, 0xff, 0x34, 0x8e, 0x04}, 12, false,
+                   {0x40, 0x00, 0x40, 0x55, 0x80, 0xaa, 0xc0, 0xff, 0x00, 0x8d, 0xc0, 0x48},
+                   "rgb16");
+    valid &= check("BGR10p padded rows", "BGR10p", 1, 2, 5, false,
+                   {0x03, 0x98, 0x08, 0x10, 0xff, 0x34, 0xe0, 0xc1, 0x2b, 0xff}, 6, false,
+                   {0xc0, 0x00, 0x80, 0x89, 0x00, 0x40, 0x00, 0x0d, 0x00, 0x1e, 0x00, 0xaf},
+                   "bgr16");
+    valid &= check("RGBa10p alpha", "RGBa10p", 1, 1, 5, false,
+                   {0x01, 0x54, 0xa5, 0xea, 0xff}, 8, false,
+                   {0x40, 0x00, 0x40, 0x55, 0x80, 0xaa, 0xc0, 0xff}, "rgba16");
+    valid &= check("BGRa10p alpha", "BGRa10p", 1, 1, 5, false,
+                   {0x03, 0x98, 0x08, 0x50, 0xd3}, 8, false,
+                   {0xc0, 0x00, 0x80, 0x89, 0x00, 0x40, 0x40, 0xd3}, "bgra16");
+    valid &= check("RGB10p32 padded pixels", "RGB10p32", 2, 1, 8, false,
+                   {0x01, 0x54, 0xa5, 0x2a, 0x34, 0xe0, 0xc1, 0x2b}, 12, false,
+                   {0x40, 0x00, 0x40, 0x55, 0x80, 0xaa, 0x00, 0x0d, 0x00, 0x1e, 0x00, 0xaf},
+                   "rgb16");
     valid &= check("Mono12p row tails", "Mono12p", 3, 2, 5, false,
                    {0x23, 0x61, 0x45, 0x89, 0x07, 0xbc, 0xfa, 0xde, 0x21, 0x03}, 6, false,
                    {0x30, 0x12, 0x60, 0x45, 0x90, 0x78, 0xc0, 0xab, 0xf0, 0xde, 0x10, 0x32});
